@@ -59,7 +59,7 @@ td input,td select{min-width:80px;margin:0}
 /* ===================== SUPABASE ===================== */
 const db = supabase.createClient("https://bdvxmffsmrngcaakkfyt.supabase.co", "sb_publishable_Ryeek-fvdPrkC7sXOgPyUg_mDp1_r5D");
 const DOMAIN = "spk-warga.com";            // domain email buatan: username "budi" -> budi@spk-warga.com
-const keEmail = u => u.toLowerCase() + "@" + DOMAIN;
+const keEmail = u => u.toLowerCase() + (u.includes("@") ? "" : "@" + DOMAIN);   // username -> email buatan; email lengkap dipakai apa adanya
 let S = {alt: [], krit: [], nilai: {}, warga: []}, PROFIL = null, gagalSimpan = false;
 async function muatData() {
   const [a, k, n] = await Promise.all([db.from("alternatif").select("*"), db.from("kriteria").select("*"), db.from("penilaian").select("*")]);
@@ -144,7 +144,7 @@ const H = {};   // rute -> fungsi yang mengembalikan HTML
 
 H.login = () => `<div class="kartu login"><h1>SPK Pemilihan Lokasi Usaha</h1>
 <p class="redup">Metode Simple Additive Weighting (SAW)</p>
-<form data-aksi="login"><label>Username<input name="u" required autofocus autocomplete="username"></label>
+<form data-aksi="login"><label>Username atau email<input name="u" required autofocus autocomplete="username"></label>
 <label>Password<input type="password" name="p" required autocomplete="current-password"></label>
 <button class="tombol">Masuk</button></form>
 <p class="tautan">Belum punya akun? <a href="#/daftar">Daftar sebagai warga</a></p></div>`;
@@ -360,8 +360,8 @@ document.addEventListener("submit", async e => {
   switch (f.dataset.aksi) {
     case "login": {
       const {error} = await db.auth.signInWithPassword({email: keEmail(v("u")), password: f.elements.p.value});
-      if (error) return galat("Username atau password salah.");
-      await mulaiSesi(); if (!PROFIL) return galat("Akun tidak ditemukan. Hubungi admin.");
+      if (error) return galat(/confirm/i.test(error.message) ? "Akun belum dikonfirmasi (Auto Confirm belum aktif di Supabase)." : `Username atau password salah. (${error.message}; email yang dicoba: ${keEmail(v("u"))})`);
+      await mulaiSesi(); if (!PROFIL) return galat("Login berhasil tetapi profil akun tidak ada di tabel profiles. Jalankan SQL perbaikan.");
       pindah("#/"); break; }
     case "daftar": {
       const nama = v("nama"), user = v("u").toLowerCase(), p = f.elements.p.value;
